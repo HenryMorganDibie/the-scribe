@@ -145,3 +145,24 @@ async def test_refusal_fails_over_without_putting_anthropic_in_cooldown():
 async def test_anthropic_gets_its_own_longer_first_chunk_timeout():
     provider = _anthropic_with(_FakeStream(["x"]), {})
     assert provider.first_chunk_timeout >= 60
+
+
+class BadRequestError(Exception):
+    status_code = 400
+
+
+class RejectsRequestProvider:
+    id = "rejects"
+    last_usage = None
+
+    async def stream(self, messages, system, max_tokens):
+        raise BadRequestError("messages: text content blocks must be non-empty")
+        yield  # pragma: no cover
+
+
+async def test_a_rejected_request_fails_over_without_cooling_the_provider_down():
+    # One user's malformed request says nothing about the provider's health;
+    # cooling it down would degrade the AI for every other user.
+    router = _router(RejectsRequestProvider(), WorkingProvider())
+    assert await _collect(router) == "Hello world"
+    assert router._health.is_available("rejects")

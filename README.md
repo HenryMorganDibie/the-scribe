@@ -728,6 +728,8 @@ GOOGLE_CLIENT_ID=1234567890-your-client-id.apps.googleusercontent.com
 
 SECRET_KEY=<generate a long random string>
 ENVIRONMENT=production
+SESSION_COOKIE_SECURE=true
+TRUSTED_PROXY_HOPS=2
 
 CORS_ORIGINS=["https://your-frontend.vercel.app"]
 ```
@@ -741,8 +743,9 @@ alembic upgrade head && python scripts/seed_scriptures.py && uvicorn app.main:ap
 
 Migrations and scripture seeding happen on every deploy — both are idempotent.
 `ENVIRONMENT=production` activates `validate_for_startup()`, which refuses to
-start if `SECRET_KEY` is the default placeholder or the active LLM provider's
-key is missing.
+start if `SECRET_KEY` is the default placeholder (or shorter than 32
+characters), `SESSION_COOKIE_SECURE` isn't `true`, or the active LLM
+provider's key is missing.
 
 Confirm once deployed:
 ```bash
@@ -756,13 +759,20 @@ curl https://your-api.onrender.com/api/health/db
 
 ### 3. Frontend (Vercel)
 
-`frontend/vercel.json` is already configured (Vite build, SPA rewrites).
-Import the repo into Vercel, **set the root directory to `frontend`**, and add:
+`frontend/vercel.json` is already configured (Vite build, SPA rewrites, and
+an `/api/*` rewrite to the Render API). Import the repo into Vercel, **set the
+root directory to `frontend`**, and add:
 
 ```env
-VITE_API_URL=https://your-api.onrender.com/api
 VITE_GOOGLE_CLIENT_ID=1234567890-your-client-id.apps.googleusercontent.com
 ```
+
+**Leave `VITE_API_URL` unset.** Production builds then call the same-origin
+`/api`, which Vercel forwards to Render. The login cookie is `SameSite=Lax`,
+so if the browser calls the `onrender.com` URL directly (a different site),
+the cookie is never sent back and every user is logged out right after
+signing in. If your Render service isn't `the-scribe.onrender.com`, update
+the rewrite destination and the CSP `connect-src` in `vercel.json`.
 
 Then add that Vercel URL to the backend's `CORS_ORIGINS` on Render and
 redeploy.

@@ -41,6 +41,8 @@ services:
     envVars:
       - key: ENVIRONMENT
         value: production
+      - key: SESSION_COOKIE_SECURE
+        value: "true"                    # required in production: validate_for_startup() refuses to start without it
       - key: LLM_PROVIDER
         value: rotate                    # Ollama -> Groq -> Anthropic failover; "anthropic"/"groq" pins to one
       - key: OLLAMA_ENABLED

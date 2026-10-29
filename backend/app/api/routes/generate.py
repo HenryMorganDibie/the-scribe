@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
-from pydantic import BaseModel, Field
-from typing import Optional, List
+from pydantic import BaseModel, Field, field_validator
+from typing import Literal, Optional, List
 import json
 
 from app.db.session import get_db
@@ -67,10 +67,26 @@ class ScriptureSuggestRequest(BaseModel):
     context: str = Field(max_length=5_000)  # current paragraph or chapter theme
 
 
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=20_000)
+
+
 class ChatRequest(BaseModel):
     chapter_id: str
     message: str = Field(min_length=1, max_length=5_000)
-    history: Optional[List[dict]] = Field(default=None, max_length=10)
+    history: List[ChatTurn] = Field(default_factory=list, max_length=100)
+
+    @field_validator("history")
+    @classmethod
+    def usable_turns(cls, turns: List[ChatTurn]) -> List[ChatTurn]:
+        # The editor sends its whole conversation, including the empty reply a
+        # failed stream leaves behind; providers reject empty turns, and a
+        # conversation must open with the user.
+        turns = [t for t in turns if t.content.strip()][-10:]
+        while turns and turns[0].role == "assistant":
+            turns.pop(0)
+        return turns
 
 
 async def _consume_ai_request(user_id: str, db: AsyncSession) -> None:
@@ -346,7 +362,7 @@ You help them write their book in their own voice. You know them deeply.
 When they ask you to write, write in their voice. When they ask questions, be their creative partner.
 {pack_for(profile).chat_persona}"""
 
-    messages = body.history[-10:] if body.history else []
+    messages = [t.model_dump() for t in body.history]
     messages.append({"role": "user", "content": body.message})
 
     return StreamingResponse(

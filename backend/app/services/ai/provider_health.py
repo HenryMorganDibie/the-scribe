@@ -41,6 +41,14 @@ def get_health_tracker() -> ProviderHealthTracker:
     return _shared_tracker
 
 
+def is_request_rejection(exc: Exception) -> bool:
+    """The provider refused this particular request (bad input, too long) — not an outage."""
+    status = getattr(exc, "status_code", None)
+    if status is None:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status in (400, 413, 422)
+
+
 def looks_rate_limited(exc: Exception) -> bool:
     status = getattr(exc, "status_code", None)
     if status == 429:

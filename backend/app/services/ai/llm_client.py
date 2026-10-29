@@ -29,7 +29,9 @@ from dataclasses import dataclass
 
 from app.core.config import settings
 from app.services.ai.ollama_pool import LocalModelPool
-from app.services.ai.provider_health import ProviderHealthTracker, get_health_tracker, looks_rate_limited
+from app.services.ai.provider_health import (
+    ProviderHealthTracker, get_health_tracker, is_request_rejection, looks_rate_limited,
+)
 
 
 @dataclass
@@ -266,7 +268,10 @@ class ProviderRouter:
                 errors.append(f"{provider.id}: {exc}")
                 continue
             except Exception as exc:
-                self._health.record_failure(provider.id, rate_limited=looks_rate_limited(exc))
+                # A rejected request is about this request, not the provider:
+                # cooling it down would take the AI away from every other user.
+                if not is_request_rejection(exc):
+                    self._health.record_failure(provider.id, rate_limited=looks_rate_limited(exc))
                 errors.append(f"{provider.id}: {exc}")
                 continue
 
