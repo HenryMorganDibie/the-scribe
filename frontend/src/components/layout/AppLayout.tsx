@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Outlet, NavLink, useMatch, useNavigate } from 'react-router-dom'
 import {
-  Menu, X, Home, BookOpen, Feather, MessageSquareQuote, Mic, Fingerprint, LogOut,
+  Menu, X, Home, BookOpen, Feather, MessageSquareQuote, Mic, Fingerprint, LogOut, Settings,
   type LucideIcon,
 } from 'lucide-react'
 import QuillLogo from '@/components/ui/QuillLogo'
@@ -67,6 +67,9 @@ export default function AppLayout() {
       <div className="px-3 py-4 border-t border-study-600 text-sm">
         <p className="text-paper-100 truncate px-3">{user?.full_name}</p>
         <p className="text-study-200 truncate px-3 text-xs mb-2">{user?.email}</p>
+        <NavLink to="/settings" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+          <Settings size={16} aria-hidden="true" /> Settings
+        </NavLink>
         <button
           onClick={handleLogout}
           className="w-full text-left px-3 py-1.5 rounded text-study-200 hover:text-paper-100 hover:bg-study-600/60 transition-colors text-sm"
@@ -96,7 +99,19 @@ export default function AppLayout() {
           </NavLink>
         ))}
       </nav>
-      <div className="py-3 border-t border-study-600 flex justify-center">
+      <div className="py-3 border-t border-study-600 flex flex-col items-center gap-1">
+        <NavLink
+          to="/settings"
+          aria-label="Settings"
+          title="Settings"
+          className={({ isActive }) =>
+            `flex items-center justify-center w-11 h-11 rounded transition-colors ${
+              isActive ? 'bg-study-600 text-paper-100' : 'text-study-200 hover:text-paper-100 hover:bg-study-600/60'
+            }`
+          }
+        >
+          <Settings size={18} />
+        </NavLink>
         <button
           onClick={handleLogout}
           aria-label="Log out"

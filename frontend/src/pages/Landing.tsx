@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { LegalFooter } from '@/pages/legal/LegalPage'
 import QuillLogo from '@/components/ui/QuillLogo'
 
 const capabilities = [
@@ -111,12 +112,7 @@ export default function Landing() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-paper-300 py-8">
-        <div className="max-w-3xl mx-auto px-6 flex items-center justify-between text-sm text-study-300">
-          <span>The Scribe</span>
-          <span>Built to help you finish.</span>
-        </div>
-      </footer>
+      <LegalFooter />
     </div>
   )
 }

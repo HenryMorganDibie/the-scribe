@@ -12,6 +12,12 @@ describe('shouldRedirectToLogin', () => {
     expect(shouldRedirectToLogin('/projects', '/')).toBe(false)
   })
 
+  it('does not redirect from password reset or legal pages', () => {
+    for (const path of ['/forgot-password', '/reset-password', '/privacy', '/terms']) {
+      expect(shouldRedirectToLogin('/account/reset-password', path)).toBe(false)
+    }
+  })
+
   it('redirects when an authenticated page loses its session', () => {
     expect(shouldRedirectToLogin('/projects', '/dashboard')).toBe(true)
   })

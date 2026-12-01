@@ -25,7 +25,7 @@ from sqlalchemy import and_, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
-from app.models import Job, Sermon
+from app.models import Job, PasswordResetToken, SecurityEvent, Sermon, UserSession
 
 logger = structlog.get_logger()
 
@@ -35,6 +35,10 @@ STALE_RUNNING_AFTER = timedelta(minutes=15)
 STUCK_UPLOAD_AFTER = timedelta(minutes=30)
 KEEP_FINISHED_FOR = timedelta(days=7)
 POLL_INTERVAL_SECONDS = 15.0
+# Privacy retention (stated on the Privacy page): rate-limit events and dead
+# sessions/reset links are deleted after this long.
+KEEP_SECURITY_DATA_FOR = timedelta(days=30)
+PRUNE_SECURITY_DATA_EVERY = timedelta(hours=6)
 
 INTERRUPTED_UPLOAD_MESSAGE = "Processing was interrupted when the server restarted. Please upload this file again."
 
@@ -150,6 +154,24 @@ async def recover_on_startup(now: Optional[datetime] = None) -> dict:
     return result
 
 
+async def prune_security_data(now: Optional[datetime] = None) -> dict:
+    """Delete old rate-limit events, and sessions/reset links that can no longer be used."""
+    now = now or datetime.utcnow()
+    cutoff = now - KEEP_SECURITY_DATA_FOR
+    async with AsyncSessionLocal() as db:
+        events = (await db.execute(delete(SecurityEvent).where(SecurityEvent.created_at < cutoff))).rowcount
+        sessions = (await db.execute(
+            delete(UserSession).where((UserSession.expires_at < cutoff) | (UserSession.revoked_at < cutoff))
+        )).rowcount
+        resets = (await db.execute(
+            delete(PasswordResetToken).where(PasswordResetToken.expires_at < now - timedelta(days=1))
+        )).rowcount
+        await db.commit()
+    result = {"security_events": events, "sessions": sessions, "reset_tokens": resets}
+    logger.info("security_data_pruned", **result)
+    return result
+
+
 class JobRunner:
     """Polls the queue in the background; wake() runs new work immediately."""
 
@@ -179,7 +201,14 @@ class JobRunner:
             await recover_on_startup()
         except Exception:
             logger.exception("job_recovery_failed")
+        last_prune: Optional[datetime] = None
         while True:
+            if last_prune is None or datetime.utcnow() - last_prune >= PRUNE_SECURITY_DATA_EVERY:
+                last_prune = datetime.utcnow()
+                try:
+                    await prune_security_data()
+                except Exception:
+                    logger.exception("security_data_prune_failed")
             try:
                 await run_pending()
             except Exception:

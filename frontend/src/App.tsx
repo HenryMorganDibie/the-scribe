@@ -6,6 +6,11 @@ import { useAuthStore } from '@/stores/authStore'
 import Landing from '@/pages/Landing'
 import Login from '@/pages/auth/Login'
 import Signup from '@/pages/auth/Signup'
+import ForgotPassword from '@/pages/auth/ForgotPassword'
+import ResetPassword from '@/pages/auth/ResetPassword'
+import Privacy from '@/pages/legal/Privacy'
+import Terms from '@/pages/legal/Terms'
+import Settings from '@/pages/Settings'
 import Onboarding from '@/pages/Onboarding'
 import Dashboard from '@/pages/Dashboard'
 import VoiceProfile from '@/pages/VoiceProfile'
@@ -57,6 +62,10 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
 
         <Route
           path="/onboarding"
@@ -85,6 +94,7 @@ export default function App() {
           <Route path="/projects/:id/chapters/:chapterId" element={<ChapterEditor />} />
           <Route path="/projects/:id/companion-chat" element={<CompanionChat />} />
           <Route path="/projects/:id/bible" element={<BookBible />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

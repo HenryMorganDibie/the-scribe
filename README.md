@@ -658,8 +658,10 @@ in `frontend/src/styles/globals.css`.
 
 ## Known limitations / what's stubbed
 
-- **Auth** is a simple email/password + JWT implementation (no email verification,
-  password reset, or OAuth). Fine for a demo; would need hardening for production.
+- **Auth** is email/password or Google sign-in, with server-side cookie
+  sessions and password reset by email (Resend). There's no email
+  verification at signup yet. Authors can download all their data and delete
+  their account from Settings.
 - **Scripture index** is seeded with 15 hand-curated NKJV verses plus the full
   public-domain KJV Bible (`backend/scripts/seed_scriptures.py`, 31,102 verses
   total). NKJV is copyrighted and not cleared for bulk storage at this scale,
@@ -786,6 +788,23 @@ JavaScript origins** (for example, `http://localhost:5173` and
 `GOOGLE_CLIENT_ID` on the backend and `VITE_GOOGLE_CLIENT_ID` on the frontend.
 No Google client secret is required: the backend verifies the signed Google ID
 token before it creates or signs in an account.
+
+### 5. Custom domain and email
+
+1. **Vercel → Settings → Domains:** add the domain (and `www.`), set one as
+   primary, and let the other redirect to it.
+2. **Vercel → Environment Variables:** set `VITE_SITE_URL=https://yourdomain.com`
+   (social preview links), plus `VITE_LEGAL_ENTITY` and `VITE_CONTACT_EMAIL`
+   (shown on the Privacy and Terms pages, which show bracketed placeholders
+   until these are set). Redeploy: these are read at build time.
+3. **Render → the API service → Environment:** add the domain to
+   `CORS_ORIGINS`, and set `FRONTEND_URL=https://yourdomain.com`.
+4. **Resend:** verify the domain (it gives you DNS records to add), create an
+   API key, and set `RESEND_API_KEY` and `EMAIL_FROM=The Scribe <no-reply@yourdomain.com>`
+   on Render. Without the key, password reset emails are not sent, and the
+   API logs a `[CONFIG WARNING]` at startup.
+5. **Google Cloud Console:** add `https://yourdomain.com` (and `www.`) to the
+   OAuth client's Authorized JavaScript origins.
 
 ### Notes
 

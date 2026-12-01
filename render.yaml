@@ -76,6 +76,12 @@ services:
                                          # ["https://the-scribe-web.onrender.com"]
       - key: SECRET_KEY
         generateValue: true              # Render generates a secure random value
+      - key: FRONTEND_URL
+        sync: false                      # public site URL used in emails, e.g. https://yourdomain.com
+      - key: RESEND_API_KEY
+        sync: false                      # resend.com API key: password reset emails. Verify your domain in Resend first.
+      - key: EMAIL_FROM
+        sync: false                      # e.g. The Scribe <no-reply@yourdomain.com> (must be on the verified domain)
     # NOTE: Render injects PORT automatically; the Dockerfile binds ${PORT}.
     # Do NOT set PORT here.
 

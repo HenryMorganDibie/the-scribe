@@ -96,6 +96,11 @@ export default function Signup() {
             <div className="h-px bg-rule flex-1" />
           </div>
           <GoogleSignInButton onCredential={handleGoogleCredential} onError={toast.error} />
+          <p className="text-xs text-study-300 mt-4">
+            By creating an account you agree to our{' '}
+            <Link to="/terms" className="text-seal hover:underline">Terms</Link> and{' '}
+            <Link to="/privacy" className="text-seal hover:underline">Privacy Policy</Link>.
+          </p>
           <p className="text-sm text-study-300 mt-6">
             Already have an account?{' '}
             <Link to="/login" className="text-seal hover:underline">Log in</Link>

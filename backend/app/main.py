@@ -14,7 +14,7 @@ import structlog
 
 from app.core.config import settings
 from app.db.session import engine
-from app.api.routes import auth, onboarding, projects, voice, generate, export, sermons, book_bible, progress
+from app.api.routes import account, auth, onboarding, projects, voice, generate, export, sermons, book_bible, progress
 
 logger = structlog.get_logger()
 
@@ -110,6 +110,7 @@ async def security_headers(request: Request, call_next):
 
 # Routes
 app.include_router(auth.router, prefix="/api")
+app.include_router(account.router, prefix="/api")
 app.include_router(onboarding.router, prefix="/api")
 app.include_router(projects.router, prefix="/api")
 app.include_router(voice.router, prefix="/api")

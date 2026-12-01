@@ -97,6 +97,8 @@ Reliability and security work left from the code review. Do these before new fea
 - [x] Durable background jobs: job table + runner + recovery on startup; mark interrupted source uploads as failed (migration `0011`)
 - [x] Rate-limit client IP: `TRUSTED_PROXY_HOPS` picks the proxy-appended entry; `cf-connecting-ip` no longer trusted
   - [ ] Still open: requests sent straight to the onrender.com URL can spoof their IP — needs a network restriction so only Vercel can reach the API
+- [x] Password reset by email (Resend), data export, account deletion, Privacy and Terms pages (migration `0012`)
+- [ ] Email verification at signup
 - [ ] Browser test pass of every flow — checklist in [docs/BROWSER_TEST_CHECKLIST.md](BROWSER_TEST_CHECKLIST.md)
 - [x] Upgrade unmaintained / old dependencies: `python-jose` → PyJWT 2.15, `passlib` → `bcrypt` 5.0, `anthropic` 0.34 → 1.15, model `claude-sonnet-4-20250514` → `claude-opus-5-5` (thinking headroom, explicit effort, server-side refusal fallback)
   - [ ] Not yet upgraded: FastAPI/Starlette, SQLAlchemy, groq and the rest of `requirements.txt`; move `pytest` out of the production requirements

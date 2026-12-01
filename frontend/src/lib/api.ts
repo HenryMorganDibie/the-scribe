@@ -18,7 +18,7 @@ export function getCsrfToken() {
   return csrfToken
 }
 
-const PUBLIC_PATHS = ['/', '/login', '/signup']
+const PUBLIC_PATHS = ['/', '/login', '/signup', '/forgot-password', '/reset-password', '/privacy', '/terms']
 
 /**
  * Whether a 401 should bounce the browser to /login. The session probe

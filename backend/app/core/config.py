@@ -126,6 +126,19 @@ class Settings(BaseSettings):
     MAX_UPLOAD_BYTES: int = 25 * 1024 * 1024
     MAX_PASTED_TEXT_CHARS: int = 200_000
 
+    # ── Transactional email (password reset) ──────────────────────
+    # Sent through Resend's HTTP API (https://resend.com). With no key set,
+    # emails are written to the log instead — fine locally, not in production.
+    RESEND_API_KEY: str = ""
+    EMAIL_FROM: str = "The Scribe <no-reply@example.com>"
+    # Public URL of the web app, used to build links inside emails,
+    # e.g. https://thescribe.app (no trailing slash).
+    FRONTEND_URL: str = "http://localhost:5173"
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 60
+    PASSWORD_RESET_RATE_LIMIT_ATTEMPTS: int = 5
+    PASSWORD_RESET_RATE_LIMIT_WINDOW_MINUTES: int = 60
+    DATA_EXPORT_DAILY_LIMIT: int = 5
+
     # ── Background jobs / embeddings ────────────────────────────
     # Background work is queued in the Postgres `jobs` table and run by an
     # in-process runner (app/services/jobs.py). Turn the runner off for a
@@ -200,6 +213,14 @@ class Settings(BaseSettings):
                 problems.append(
                     "SESSION_COOKIE_SECURE must be true in production."
                 )
+
+        if self.ENVIRONMENT == "production":
+            # Not fatal (the app still serves existing users), but password
+            # reset is broken until these are set — make it loud in the logs.
+            if not self.RESEND_API_KEY:
+                print("[CONFIG WARNING] RESEND_API_KEY is not set: password reset emails will not be sent.", flush=True)
+            if self.FRONTEND_URL.startswith("http://localhost"):
+                print("[CONFIG WARNING] FRONTEND_URL is still localhost: links in emails will be wrong.", flush=True)
 
         if problems:
             for p in problems:
