@@ -1,3 +1,4 @@
+import asyncio
 import re
 import unicodedata
 from typing import Literal
@@ -36,10 +37,11 @@ def _content_disposition(filename: str) -> str:
     return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename, safe='')}"
 
 
-def _render_manuscript(fmt: str, title: str, author_name: str, chapters: list[dict]) -> bytes:
-    if fmt == "pdf":
-        return create_manuscript_pdf(title=title, author_name=author_name, chapters=chapters)
-    return create_manuscript_docx(title=title, author_name=author_name, chapters=chapters)
+async def _render_manuscript(fmt: str, title: str, author_name: str, chapters: list[dict]) -> bytes:
+    # Rendering a whole manuscript is CPU-bound: run it in a worker thread so
+    # one large export doesn't stall every other request.
+    render = create_manuscript_pdf if fmt == "pdf" else create_manuscript_docx
+    return await asyncio.to_thread(render, title=title, author_name=author_name, chapters=chapters)
 
 
 @router.post("/project/{project_id}")
@@ -59,7 +61,7 @@ async def export_project(
     )
     chapters = ch_result.scalars().all()
 
-    manuscript_bytes = _render_manuscript(
+    manuscript_bytes = await _render_manuscript(
         format,
         title=project.title,
         author_name=current_user.full_name or current_user.email,
@@ -84,7 +86,7 @@ async def export_chapter(
     chapter = await get_owned_chapter(chapter_id, current_user.id, db)
     project = await get_owned_project(chapter.project_id, current_user.id, db)
 
-    manuscript_bytes = _render_manuscript(
+    manuscript_bytes = await _render_manuscript(
         format,
         title=project.title if project else "Manuscript",
         author_name=current_user.full_name or current_user.email,

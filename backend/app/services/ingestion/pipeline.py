@@ -1,4 +1,5 @@
 """In-process sermon ingestion pipeline (runs as a FastAPI BackgroundTask, no Redis)."""
+import asyncio
 from datetime import datetime
 import structlog
 from sqlalchemy import select, update
@@ -31,7 +32,10 @@ async def process_sermon(sermon_id: str, source_type: str, file_bytes: bytes | N
             if source_type == "audio":
                 transcript = await transcribe_audio(file_bytes or b"", filename or "audio.mp3")
             else:
-                transcript = extract_text(source_type, file_bytes=file_bytes, text_value=text_value)
+                # PDF/DOCX parsing is CPU-bound: keep it off the event loop.
+                transcript = await asyncio.to_thread(
+                    extract_text, source_type, file_bytes=file_bytes, text_value=text_value,
+                )
             if not transcript or not transcript.strip():
                 raise ValueError("No readable text could be extracted or transcribed from this sermon.")
             sermon.transcript = transcript
